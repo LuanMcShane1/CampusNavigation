@@ -1,0 +1,22 @@
+*.iml
+.gradle
+/local.properties
+/.idea/caches
+/.idea/libraries
+/.idea/modules.xml
+/.idea/workspace.xml
+/.idea/navEditor.xml
+/.idea/assetWizardSettings.xml
+.DS_Store
+/build
+/captures
+.externalNativeBuild
+.cxx
+local.properties
+.kotlin
+
+# ---- Private keys: NEVER commit these ----
+# Google Maps API key
+app/src/main/res/values/secrets.xml
+# Firebase config (contains API key + project IDs)
+app/google-services.json

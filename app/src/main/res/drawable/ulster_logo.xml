@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="256dp"
+    android:height="256dp"
+    android:viewportWidth="256"
+    android:viewportHeight="256">
+    <!-- Placeholder mark: replace with an official Ulster University logo asset if required -->
+    <path
+        android:fillColor="#0B2D5B"
+        android:pathData="M0,0h256v256h-256z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M64,64h48v128h-48z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M144,64h48v128h-48z" />
+    <path
+        android:fillColor="#0B2D5B"
+        android:pathData="M96,160h64v32h-64z" />
+</vector>
