@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
@@ -17,9 +18,9 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -33,30 +34,32 @@ fun SpotDetailsScreen(
     spotId: String,
     onBack: () -> Unit
 ) {
-    val spot by vm.selectedSpot.collectAsState()
-    val reviews by vm.reviews.collectAsState()
+    val spots by vm.spots.collectAsState()
+    val allReviews by vm.reviews.collectAsState()
+    val error by vm.error.collectAsState()
     val favorites by vm.favorites.collectAsState()
 
     var comment by remember { mutableStateOf("") }
-    var rating by remember { mutableStateOf(5) }
+    var rating by remember { mutableIntStateOf(5) }
 
-    LaunchedEffect(spotId) { vm.selectSpot(spotId) }
+    val spot = spots.find { it.id == spotId } ?: return
+    val reviews = allReviews[spotId].orEmpty()
 
-    Column(modifier = Modifier.padding(16.dp)) {
+    Column(modifier = Modifier.safeDrawingPadding().padding(16.dp)) {
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             TextButton(onClick = onBack) { Text("← Back") }
             TextButton(onClick = { vm.toggleFavorite(spotId) }) {
-                Text(if (favorites.contains(spotId)) "★ Favorite" else "☆ Favorite")
+                Text(if (favorites.contains(spotId)) "★ Favourite" else "☆ Favourite")
             }
         }
 
-        Text(spot?.name ?: "Loading…", style = MaterialTheme.typography.headlineMedium)
+        Text(spot.name, style = MaterialTheme.typography.headlineMedium)
         Spacer(Modifier.height(6.dp))
-        Text("Noise: ${spot?.noiseLevel ?: "—"}")
-        Text("Capacity: ${spot?.capacity ?: "—"}")
-        Text("Hours: ${spot?.openingHours ?: "—"}")
-        Spacer(Modifier.height(6.dp))
-        Text("Rating: ${spot?.let { "%.1f".format(it.ratingAvg) } ?: "—"} (${spot?.ratingCount ?: 0})")
+        Text("Noise: ${spot.noiseLevel}")
+        Text("Capacity: ${spot.capacity}")
+        Text("Hours: ${spot.openingHours}")
+        Text("Rating: ${spot.ratingText}")
+        error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
 
         Spacer(Modifier.height(16.dp))
         Text("Rate this spot", style = MaterialTheme.typography.titleMedium)
@@ -67,23 +70,22 @@ fun SpotDetailsScreen(
         Spacer(Modifier.height(8.dp))
         OutlinedTextField(
             value = comment,
-            onValueChange = { comment = it },
+            onValueChange = { comment = it.take(500) },
             label = { Text("Write a review") },
             modifier = Modifier.fillMaxWidth()
         )
         Spacer(Modifier.height(10.dp))
         Button(
             onClick = {
-                if (comment.isNotBlank()) {
-                    vm.submitReview(spotId, comment.trim(), rating)
-                    comment = ""
-                }
+                vm.submitReview(spotId, comment.trim(), rating)
+                comment = ""
             },
+            enabled = comment.isNotBlank(),
             modifier = Modifier.fillMaxWidth()
         ) { Text("Submit") }
 
         Spacer(Modifier.height(18.dp))
-        Text("Reviews", style = MaterialTheme.typography.titleMedium)
+        Text(if (reviews.isEmpty()) "No reviews yet" else "Reviews", style = MaterialTheme.typography.titleMedium)
         Spacer(Modifier.height(8.dp))
 
         LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {

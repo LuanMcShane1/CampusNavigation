@@ -1,0 +1,35 @@
+name: Build and test
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+      # The real config files are private, so build with placeholders
+      - name: Add placeholder keys
+        run: |
+          cp secrets.example.xml app/src/main/res/values/secrets.xml
+          cat > app/google-services.json <<'JSON'
+          {
+            "project_info": { "project_number": "0", "project_id": "placeholder", "firebase_url": "https://placeholder.firebaseio.com" },
+            "client": [{
+              "client_info": { "mobilesdk_app_id": "1:0:android:0", "android_client_info": { "package_name": "com.example.campusnavigation" } },
+              "api_key": [{ "current_key": "placeholder" }]
+            }],
+            "configuration_version": "1"
+          }
+          JSON
+      - run: bash ./gradlew testDebugUnitTest assembleDebug lintDebug --stacktrace

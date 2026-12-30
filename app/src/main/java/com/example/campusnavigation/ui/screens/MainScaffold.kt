@@ -1,5 +1,6 @@
 package com.example.campusnavigation.ui.screens
 
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.Home
@@ -19,8 +20,7 @@ fun MainScaffold(
     vm: MainViewModel,
     currentTab: String,
     onNavigateTab: (String) -> Unit,
-    onOpenDetails: (String) -> Unit,
-    onLoggedOut: () -> Unit
+    onOpenDetails: (String) -> Unit
 ) {
     Scaffold(
         bottomBar = {
@@ -45,11 +45,12 @@ fun MainScaffold(
                 )
             }
         }
-    ) { _ ->
+    ) { padding ->
+        val modifier = Modifier.padding(padding)
         when (currentTab) {
-            Routes.Home -> HomeScreen(vm = vm, modifier = Modifier, onOpenDetails = onOpenDetails)
-            Routes.Map -> MapScreen(vm = vm, modifier = Modifier, onOpenDetails = onOpenDetails)
-            Routes.Profile -> ProfileScreen(vm = vm, onLoggedOut = onLoggedOut)
+            Routes.Home -> HomeScreen(vm, modifier, onOpenDetails)
+            Routes.Map -> MapScreen(vm, modifier, onOpenDetails)
+            Routes.Profile -> ProfileScreen(vm, modifier)
         }
     }
 }

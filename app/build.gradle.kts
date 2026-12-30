@@ -21,28 +21,14 @@ android {
         compose = true
     }
 
-    // Keep this in sync with your Kotlin/Compose plugin.
-    composeOptions {
-        kotlinCompilerExtensionVersion = "1.5.15"
-    }
-
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_21
         targetCompatibility = JavaVersion.VERSION_21
     }
 
-    kotlinOptions {
-        jvmTarget = "21"
-    }
-
     packaging {
         resources.excludes += "/META-INF/{AL2.0,LGPL2.1}"
     }
-}
-
-// Ensure Kotlin and Java use the same JVM toolchain
-kotlin {
-    jvmToolchain(17)
 }
 
 dependencies {
@@ -85,12 +71,8 @@ dependencies {
     // Tests
     testImplementation("junit:junit:4.13.2")
 }
-java {
-    toolchain {
-        languageVersion.set(JavaLanguageVersion.of(21))
-    }
-}
 
+// Kotlin and Java both build with JDK 21
 kotlin {
     jvmToolchain(21)
 }

@@ -1,7 +1,12 @@
 package com.example.campusnavigation.ui.screens
 
+import android.Manifest.permission.ACCESS_COARSE_LOCATION
+import android.Manifest.permission.ACCESS_FINE_LOCATION
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -23,11 +28,20 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import com.example.campusnavigation.data.SpotSort
 import com.example.campusnavigation.data.StudySpot
+import com.example.campusnavigation.data.currentPosition
+import com.example.campusnavigation.data.distanceFrom
+import com.example.campusnavigation.data.filterAndSort
+import com.example.campusnavigation.data.formatDistance
+import com.example.campusnavigation.data.recommended
 import com.example.campusnavigation.ui.MainViewModel
+import kotlinx.coroutines.launch
 
 @Composable
 fun HomeScreen(
@@ -38,78 +52,58 @@ fun HomeScreen(
     val spots by vm.spots.collectAsState()
     val favorites by vm.favorites.collectAsState()
 
-    var noiseFilter by remember { mutableStateOf("All") }
-    var sortBy by remember { mutableStateOf("Distance") }
-    var showFavOnly by remember { mutableStateOf(false) }
+    val position by vm.position.collectAsState()
+    val error by vm.error.collectAsState()
 
-    // ⭐ Recommended logic
-    val recommendedSpots = spots
-        .filter { it.noiseLevel.equals("Quiet", true) }
-        .sortedByDescending { it.ratingAvg }
-        .take(2)
+    var noise by remember { mutableStateOf<String?>(null) }
+    var sort by remember { mutableStateOf(SpotSort.Name) }
+    var favoritesOnly by remember { mutableStateOf(false) }
+
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val askForLocation = rememberLauncherForActivityResult(RequestMultiplePermissions()) { granted ->
+        // People can choose to share only a rough location, which is good enough here
+        if (granted.values.any { it }) scope.launch { vm.setPosition(currentPosition(context)) }
+        else vm.setPosition(null)
+    }
+
+    val recommended = remember(spots) { spots.recommended() }
+    val visible = remember(spots, favorites, noise, sort, favoritesOnly, position) {
+        spots.filterAndSort(noise, if (favoritesOnly) favorites else null, sort, position)
+    }
 
     Column(modifier = modifier.padding(16.dp)) {
         Text("Study spots", style = MaterialTheme.typography.headlineMedium)
-        Spacer(Modifier.height(10.dp))
-
-        ControlsRow(
-            noiseFilter = noiseFilter,
-            onNoiseFilter = { value -> noiseFilter = value },
-            sortBy = sortBy,
-            onSortBy = { value -> sortBy = value },
-            showFavOnly = showFavOnly,
-            onToggleFavOnly = { showFavOnly = !showFavOnly }
-        )
-
-        Spacer(Modifier.height(10.dp))
-
-        val filtered = spots
-            .filter { noiseFilter == "All" || it.noiseLevel.equals(noiseFilter, true) }
-            .filter { !showFavOnly || favorites.contains(it.id) }
-
-        val sorted = when (sortBy) {
-            "Rating" -> filtered.sortedByDescending { it.ratingAvg }
-            else -> filtered
-        }
-
-        LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-
-            // ⭐ Recommended section
-            if (recommendedSpots.isNotEmpty()) {
-                item {
-                    Text(
-                        text = "Recommended for You",
-                        style = MaterialTheme.typography.titleLarge
-                    )
-                }
-
-                items(
-                    items = recommendedSpots,
-                    key = { spot -> "recommended_${spot.id}" } // ✅ unique keys
-                ) { spot ->
-                    RecommendedSpotCard(
-                        spot = spot,
-                        onClick = { onOpenDetails(spot.id) }
-                    )
-                }
-
-                item {
-                    Spacer(Modifier.height(8.dp))
-                    Text(
-                        text = "All Study Spots",
-                        style = MaterialTheme.typography.titleLarge
-                    )
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Picker("Noise: ${noise ?: "All"}", listOf(null, "Quiet", "Moderate", "Loud"), { it ?: "All" }) { noise = it }
+            Picker("Sort: ${sort.label}", SpotSort.entries, { it.label }) {
+                sort = it
+                if (it == SpotSort.Distance) {
+                    askForLocation.launch(arrayOf(ACCESS_FINE_LOCATION, ACCESS_COARSE_LOCATION))
                 }
             }
+            TextButton(onClick = { favoritesOnly = !favoritesOnly }) {
+                Text(if (favoritesOnly) "★ Favourites" else "☆ Favourites")
+            }
+        }
+        error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
 
-            // 📋 All spots list
-            items(
-                items = sorted,
-                key = { spot -> "all_${spot.id}" } // ✅ unique keys
-            ) { spot ->
+        LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            if (recommended.isNotEmpty()) {
+                item { Text("Recommended for you", style = MaterialTheme.typography.titleLarge) }
+                items(recommended, key = { "recommended_${it.id}" }) { spot ->
+                    RecommendedSpotCard(spot = spot, onClick = { onOpenDetails(spot.id) })
+                }
+                item { Text("All study spots", style = MaterialTheme.typography.titleLarge) }
+            }
+            if (visible.isEmpty()) {
+                item { Text("No spots match. Try a different filter, or tap ☆ on a spot to save it.") }
+            }
+            items(visible, key = { it.id }) { spot ->
                 SpotCard(
                     spot = spot,
-                    isFavorite = favorites.contains(spot.id),
+                    distance = position?.let { formatDistance(spot.distanceFrom(it)) },
+                    isFavorite = spot.id in favorites,
                     onToggleFavorite = { vm.toggleFavorite(spot.id) },
                     onClick = { onOpenDetails(spot.id) }
                 )
@@ -118,64 +112,22 @@ fun HomeScreen(
     }
 }
 
+/** A button that opens a menu of options. */
 @Composable
-private fun ControlsRow(
-    noiseFilter: String,
-    onNoiseFilter: (String) -> Unit,
-    sortBy: String,
-    onSortBy: (String) -> Unit,
-    showFavOnly: Boolean,
-    onToggleFavOnly: () -> Unit
-) {
-    var noiseExpanded by remember { mutableStateOf(false) }
-    var sortExpanded by remember { mutableStateOf(false) }
-
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween
-    ) {
-        Column {
-            TextButton(onClick = { noiseExpanded = true }) {
-                Text("Noise: $noiseFilter")
+private fun <T> Picker(label: String, options: List<T>, optionLabel: (T) -> String, onPick: (T) -> Unit) {
+    var expanded by remember { mutableStateOf(false) }
+    Box {
+        TextButton(onClick = { expanded = true }) { Text(label) }
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            options.forEach { option ->
+                DropdownMenuItem(
+                    text = { Text(optionLabel(option)) },
+                    onClick = {
+                        expanded = false
+                        onPick(option)
+                    }
+                )
             }
-            DropdownMenu(
-                expanded = noiseExpanded,
-                onDismissRequest = { noiseExpanded = false }
-            ) {
-                listOf("All", "Quiet", "Moderate", "Loud").forEach { option ->
-                    DropdownMenuItem(
-                        text = { Text(option) },
-                        onClick = {
-                            onNoiseFilter(option)
-                            noiseExpanded = false
-                        }
-                    )
-                }
-            }
-        }
-
-        Column {
-            TextButton(onClick = { sortExpanded = true }) {
-                Text("Sort: $sortBy")
-            }
-            DropdownMenu(
-                expanded = sortExpanded,
-                onDismissRequest = { sortExpanded = false }
-            ) {
-                listOf("Distance", "Rating").forEach { option ->
-                    DropdownMenuItem(
-                        text = { Text(option) },
-                        onClick = {
-                            onSortBy(option)
-                            sortExpanded = false
-                        }
-                    )
-                }
-            }
-        }
-
-        TextButton(onClick = onToggleFavOnly) {
-            Text(if (showFavOnly) "★ Fav" else "☆ All")
         }
     }
 }
@@ -183,6 +135,7 @@ private fun ControlsRow(
 @Composable
 private fun SpotCard(
     spot: StudySpot,
+    distance: String?,
     isFavorite: Boolean,
     onToggleFavorite: () -> Unit,
     onClick: () -> Unit
@@ -206,7 +159,7 @@ private fun SpotCard(
                         style = MaterialTheme.typography.bodyMedium
                     )
                     Text(
-                        text = "Rating: ${"%.1f".format(spot.ratingAvg)} (${spot.ratingCount})",
+                        text = listOfNotNull(spot.ratingText, distance).joinToString(" • "),
                         style = MaterialTheme.typography.bodySmall
                     )
                 }
@@ -240,14 +193,8 @@ private fun RecommendedSpotCard(
             Text(spot.name, style = MaterialTheme.typography.titleMedium)
             Spacer(Modifier.height(4.dp))
             Text(
-                text = "Quiet • Capacity ${spot.capacity}",
+                text = "Quiet • ${spot.ratingText}",
                 style = MaterialTheme.typography.bodyMedium
-            )
-            Spacer(Modifier.height(6.dp))
-            Text(
-                text = "⭐ Recommended",
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.primary
             )
         }
     }

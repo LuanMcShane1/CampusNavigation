@@ -18,11 +18,11 @@ import com.example.campusnavigation.ui.MainViewModel
 @Composable
 fun ProfileScreen(
     vm: MainViewModel,
-    onLoggedOut: () -> Unit
+    modifier: Modifier = Modifier
 ) {
     val profile by vm.profile.collectAsState()
 
-    Column(modifier = Modifier.padding(16.dp)) {
+    Column(modifier = modifier.padding(16.dp)) {
         Text("Profile", style = MaterialTheme.typography.headlineMedium)
         Spacer(Modifier.height(12.dp))
 
@@ -31,10 +31,7 @@ fun ProfileScreen(
 
         Spacer(Modifier.height(18.dp))
         Button(
-            onClick = {
-                vm.signOut()
-                onLoggedOut()
-            },
+            onClick = { vm.signOut() },
             modifier = Modifier.fillMaxWidth()
         ) {
             Text("Log out")

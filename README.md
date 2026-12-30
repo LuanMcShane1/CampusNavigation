@@ -1,116 +1,53 @@
-# Campus Navigation – Study Spot Finder
+# Campus Navigation
 
-An Android app that helps Ulster University students find the best place to study on campus. Browse study spots, filter by noise level, see them on a live Google Map, get turn-by-turn directions, save favourites and leave ratings and reviews.
+[![Build and test](https://github.com/LuanMcShane1/CampusNavigation/actions/workflows/ci.yml/badge.svg)](https://github.com/LuanMcShane1/CampusNavigation/actions/workflows/ci.yml)
 
-Built with **Kotlin**, **Jetpack Compose**, **Google Maps** and **Firebase**.
+An Android app that helps students find somewhere to study on Ulster University's Magee campus. Filter spots by noise level, see how far away they are, read reviews and get directions.
 
----
+Built with Kotlin, Jetpack Compose, Google Maps and Firebase.
 
 ## Features
 
-- **Splash screen** with Ulster University branding
-- **Login and sign-up** screens with error messages
-- **Study spot list** (Home)
-  - ⭐ **Recommended for You** – the top-rated *quiet* spots
-  - Filter by noise level: All / Quiet / Moderate / Loud
-  - Sort by rating
-  - Mark favourites (☆/★) and show favourites only
-- **Interactive campus map**
-  - Google Map centred on the Magee campus with a marker for every study spot
-  - Tap a marker to see the noise level and opening hours
-  - **Navigate** opens Google Maps with turn-by-turn directions to the spot
-- **Spot details**
-  - Noise level, capacity, opening hours and average rating
-  - Give a 1–5 star rating and write a review
-  - See all reviews for the spot
-- **Profile** screen with log out
-- **Bottom navigation bar** – Home · Map · Profile
+- **Study spots:** filter by noise level, sort by name, rating or distance, and save favourites
+- **Map:** every spot on a Google Map, with turn-by-turn directions
+- **Reviews:** rate a spot out of five and leave a comment
+- **Accounts:** sign up and log in with Firebase Authentication
 
-## Study spots included
+## Run it
 
-| Spot | Noise | Capacity | Hours |
-|---|---|---|---|
-| Group Study Rooms | Moderate | 20 | 8am – 10pm |
-| Quiet Library | Quiet | 30 | 6am – 10pm |
-| Classroom | Quiet | 15 | 3pm – 8pm |
-| Student Union | Loud | 40 | 9am – 6pm |
-| Timberquay | Quiet | 10 | 9am – 5pm |
+You need Android Studio, JDK 21, a Google Maps API key and a free Firebase project.
 
-## Tech stack
-
-| Area | Technology |
-|---|---|
-| Language | Kotlin |
-| UI | Jetpack Compose + Material 3 |
-| Architecture | MVVM – `MainViewModel` with `StateFlow`, plus a repository layer |
-| Navigation | Navigation Compose (splash → login → bottom-nav tabs → details) |
-| Maps | Google Maps SDK + Maps Compose, Google Maps navigation intent |
-| Backend | Firebase Authentication + Firebase Realtime Database |
-| Async | Kotlin Coroutines |
-| Min / target SDK | 26 / 35 |
-
-## Project structure
-
-```
-app/src/main/java/com/example/campusnavigation/
-├── MainActivity.kt                  # Entry point – sets up theme + navigation
-├── data/
-│   ├── FirebaseRepository.kt        # Auth, study spots, reviews, favourites (Firebase)
-│   ├── StudySpot.kt                 # StudySpot + SpotReview models
-│   └── UserProfile.kt
-└── ui/
-    ├── MainViewModel.kt             # App state (auth, spots, favourites, reviews, errors)
-    ├── navigation/
-    │   ├── Routes.kt                # Screen route names
-    │   └── AppNavGraph.kt           # Navigation graph
-    ├── screens/
-    │   ├── SplashScreen.kt
-    │   ├── LoginScreen.kt
-    │   ├── SignUpScreen.kt
-    │   ├── MainScaffold.kt          # Bottom navigation bar
-    │   ├── HomeScreen.kt            # List, filters, recommendations
-    │   ├── MapScreen.kt             # Google Map + markers + navigation
-    │   ├── SpotDetailsScreen.kt     # Details, rating and reviews
-    │   └── ProfileScreen.kt
-    └── theme/                       # Colours, typography, theme
-```
-
-### Firebase database layout
-```
-study_spots/
-  <spotId>/  name, noiseLevel, capacity, openingHours, latitude, longitude, ratingAvg, ratingCount
-             reviews/<userId>/  comment, rating, createdAt
-users/
-  <uid>/     uid, email, name
-             favorites/<spotId>: true
-```
-
-## Getting started
-
-### Prerequisites
-- Android Studio (latest version)
-- JDK 21
-- A **Google Maps API key**
-- A **Firebase project** with Authentication (Email/Password) and Realtime Database enabled
-
-### Setup
 1. Clone the repo and open it in Android Studio.
-2. **Google Maps key** – copy `secrets.example.xml` to `app/src/main/res/values/secrets.xml` and paste in your key.
-3. **Firebase** – download `google-services.json` from your Firebase project settings and place it in the `app/` folder.
-4. Let Gradle sync, then press **Run ▶**.
+2. **Maps:** copy `secrets.example.xml` to `app/src/main/res/values/secrets.xml` and paste in your key.
+3. **Firebase:** add an Android app with the package name `com.example.campusnavigation`, then download `google-services.json` into the `app` folder.
+4. In Firebase, turn on **Email/Password** sign-in and create a **Realtime Database**.
+5. Paste `database.rules.json` into the database's **Rules** tab and publish it.
+6. Press **Run**, then create an account in the app.
 
-> 🔒 `secrets.xml` and `google-services.json` are listed in `.gitignore` and are **not** included in this repository, so API keys are never made public.
+`secrets.xml` and `google-services.json` are ignored by Git, so your keys stay out of the repo. Restrict the Maps key to this app in Google Cloud too, because keys can be extracted from any Android app.
 
-### Demo login
-```
-Email:    student@ulster.ac.uk
-Password: password123
-```
+## How it's organised
 
-## Known limitations / future work
-- **Demo login:** sign-in currently checks a hard-coded demo account in `MainViewModel`. Full Firebase Authentication code is already written in `FirebaseRepository` and just needs connecting. Until then, favourites and reviews (which need a signed-in Firebase user) are not saved.
-- **"Sort by Distance"** currently keeps the default order – it could use the phone's location (the location permission and library are already included).
-- The study spot list is defined in both `MainViewModel` and `MapScreen` – it could be loaded from a single source (Firebase).
+| Folder | What it does |
+| --- | --- |
+| `data` | Study spots, Firebase calls, location, and the filtering and sorting rules |
+| `ui/MainViewModel.kt` | Holds the app's state and handles errors |
+| `ui/screens` | One file for each screen |
+| `ui/navigation` | Moves between screens, and keeps logged-out users on the login page |
 
-## Author
-Luan McShane – Computer Science, Ulster University
+The filtering, sorting and rating rules in `data/SpotList.kt` contain no Android code, so `./gradlew test` checks them without a phone.
+
+## Security
+
+The app talks to the database directly, so the rules that protect it live in Firebase, in `database.rules.json`:
+
+- You must be logged in to read reviews.
+- You can only write your own review, profile and favourites, and only read your own profile.
+- Ratings must be whole numbers from 1 to 5, and comments can't be longer than 500 characters.
+
+Average ratings are worked out from the reviews rather than stored, so nobody can edit them.
+
+## Limitations
+
+- The study spots are part of the app, so adding one needs an update.
+- Distances are straight lines, not walking routes.

@@ -25,71 +25,28 @@ import com.google.android.gms.maps.model.CameraPosition
 import com.google.android.gms.maps.model.LatLng
 import com.google.maps.android.compose.GoogleMap
 import com.google.maps.android.compose.Marker
-import com.google.maps.android.compose.rememberCameraPositionState
 import com.google.maps.android.compose.MarkerState
+import com.google.maps.android.compose.rememberCameraPositionState
+
 @Composable
 fun MapScreen(
     vm: MainViewModel,
     modifier: Modifier = Modifier,
     onOpenDetails: (String) -> Unit
 ) {
-    val spots = listOf(
-        StudySpot(
-            id = "1",
-            name = "Group Study Rooms",
-            noiseLevel = "Moderate",
-            latitude = 55.0051796,
-            longitude = -7.3237423,
-            openingHours = "8am – 10pm"
-        ),
-        StudySpot(
-            id = "2",
-            name = "Quiet Library",
-            noiseLevel = "Quiet",
-            latitude = 55.0056440,
-            longitude = -7.3241429,
-            openingHours = "6am – 10pm"
-        ),
-        StudySpot(
-            id = "3",
-            name = "Classroom",
-            noiseLevel = "Quiet",
-            latitude = 55.0068810,
-            longitude = -7.3237422,
-            openingHours = "3pm – 8pm"
-        ),
-        StudySpot(
-            id = "4",
-            name = "Student Union",
-            noiseLevel = "Loud",
-            latitude = 55.0061954,
-            longitude = -7.3227072,
-            openingHours = "9am – 6pm"
-        ),
-        StudySpot(
-            id = "5",
-            name = "Timberquay",
-            noiseLevel = "Quiet",
-            latitude = 55.0058647,
-            longitude = -7.3203381,
-            openingHours = "9am – 6pm"
-        )
-    )
-
+    val spots by vm.spots.collectAsState()
     val context = LocalContext.current
 
-    // Default camera near (example) Belfast campus; adjust to your campus
-    val start = LatLng(54.5843, -5.9360)
     val cameraState = rememberCameraPositionState {
         position = CameraPosition.fromLatLngZoom(
-            LatLng(55.0064589, -7.3231314), // Ulster University
+            LatLng(55.0064589, -7.3231314), // Magee campus
             15f
         )
     }
 
     var selected by remember { mutableStateOf<StudySpot?>(null) }
 
-    Column(modifier = Modifier.fillMaxSize().padding(0.dp)) {
+    Column(modifier = modifier.fillMaxSize()) {
         Text("Map", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.padding(16.dp))
 
         GoogleMap(
@@ -99,7 +56,7 @@ fun MapScreen(
             spots.forEach { spot ->
                 val pos = LatLng(spot.latitude, spot.longitude)
                 Marker(
-                    state = MarkerState(position = pos),
+                    state = remember(spot.id) { MarkerState(position = pos) },
                     title = spot.name,
                     snippet = "Noise: ${spot.noiseLevel}",
                     onClick = {
@@ -111,8 +68,7 @@ fun MapScreen(
         }
     }
 
-    if (selected != null) {
-        val spot = selected!!
+    selected?.let { spot ->
         AlertDialog(
             onDismissRequest = { selected = null },
             title = { Text(spot.name) },
